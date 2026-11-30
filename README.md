@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.svg" alt="Route Planning + Delivery Tracking" width="100%">
+  <img src="docs/banner.svg" alt="Roteirização e Rastreio de Entregas" width="100%">
 </p>
 
 <p align="center">
@@ -11,20 +11,20 @@
   <img src="https://img.shields.io/badge/JWT-auth-000000?logo=jsonwebtokens&logoColor=white" alt="JWT">
 </p>
 
-> Planning a day of deliveries used to mean reading order PDFs, looking up each address and ordering the stops by hand, which took about 3 hours. With this system it takes about 2 minutes, and drivers confirm every package from their phone even without signal.
+> Planejar um dia de entregas significava ler os PDFs dos pedidos, procurar cada endereço e ordenar as paradas à mão, o que levava cerca de 3 horas. Com este sistema leva cerca de 2 minutos, e os motoristas confirmam cada volume pelo celular mesmo sem sinal.
 
-<sub>The 3 h to 2 min comparison is the author's measurement in daily operation. Addresses and identifiers in this repository are fictitious.</sub>
+<sub>A comparação de 3 h para 2 min é a medição do autor na operação diária. Endereços e identificadores neste repositório são fictícios.</sub>
 
-![Planning time before and after](docs/planning_time.png)
+![Tempo de planejamento antes e depois](docs/planning_time.png)
 
 <details>
-<summary>Route planning screen (web module, before an upload)</summary>
+<summary>Tela de roteirização (módulo web, antes de um upload)</summary>
 
-![Web module](docs/screenshot-web.png)
+![Módulo web](docs/screenshot-web.png)
 
 </details>
 
-## Two independent modules
+## Dois módulos independentes
 
 ```mermaid
 flowchart LR
@@ -43,55 +43,55 @@ flowchart LR
     end
 ```
 
-## What is inside
+## O que tem dentro
 
-| Part | Details |
+| Parte | Detalhes |
 |---|---|
-| PDF extraction | `services/pdf_extractor.py` reads order PDFs in batch and pulls out the delivery addresses |
-| Geocoding | `services/geocoder.py` geocodes and separates valid from invalid results, so a bad address is reported instead of silently misplaced |
-| Optimization | `services/route_optimizer.py` and `api/optimize.js` call the OpenRouteService optimization API (vehicle routing with time windows, up to 100 stops per request); if it is unavailable, a Haversine matrix and nearest-neighbor ordering take over |
-| Calendar | Routes are split across days, skipping weekends and São Paulo state holidays (`holidays` library) |
-| Cost | `api/fuel-price.js` scrapes the local fuel price with a fixed fallback; route cost = km / 10 × price |
-| Tracking API | Express with JWT auth: trips, packages, QR codes and a sync endpoint (`monitoramento-entrega/server`) |
-| Driver app | Expo / React Native, writes everything to local SQLite first and flushes a sync queue every 60 s, built for areas with poor coverage |
+| Extração de PDF | `services/pdf_extractor.py` lê PDFs de pedidos em lote e extrai os endereços de entrega |
+| Geocodificação | `services/geocoder.py` geocodifica e separa resultados válidos de inválidos, então um endereço ruim é relatado em vez de silenciosamente mal posicionado |
+| Otimização | `services/route_optimizer.py` e `api/optimize.js` chamam a API de otimização do OpenRouteService (roteamento de veículos com janelas de horário, até 100 paradas por requisição); se estiver indisponível, uma matriz Haversine e ordenação por vizinho mais próximo assumem |
+| Calendário | As rotas são divididas entre dias, pulando fins de semana e feriados do estado de São Paulo (biblioteca `holidays`) |
+| Custo | `api/fuel-price.js` raspa o preço local do combustível com um valor de reserva fixo; custo da rota = km / 10 × preço |
+| API de rastreio | Express com auth JWT: viagens, volumes, QR codes e um endpoint de sincronização (`monitoramento-entrega/server`) |
+| App do motorista | Expo / React Native, grava tudo primeiro no SQLite local e descarrega uma fila de sincronização a cada 60 s, feito para áreas com cobertura ruim |
 
-About 2,300 lines across Python, Node.js and SQL, plus the TypeScript app.
+Cerca de 2.300 linhas entre Python, Node.js e SQL, mais o app em TypeScript.
 
-## Run it
+## Como rodar
 
-Route planning (web):
+Roteirização (web):
 
 ```bash
 npm install
-export OPENROUTESERVICE_API_KEY=...   # free key at openrouteservice.org
+export OPENROUTESERVICE_API_KEY=...   # chave gratuita em openrouteservice.org
 node server.js                        # http://localhost:3000
-# POST /api/process   orders in, geocoded stops out (see exemplo_entrada.json)
-# POST /api/optimize  stops in, optimized route + distance + fuel cost out
+# POST /api/process   pedidos entram, paradas geocodificadas saem (veja exemplo_entrada.json)
+# POST /api/optimize  paradas entram, rota otimizada + distância + custo de combustível saem
 ```
 
-Delivery tracking:
+Rastreio de entregas:
 
 ```bash
 cd monitoramento-entrega/server && npm install && npm start
 cd ../app && npm install && npx expo start
 ```
 
-## Engineering decisions
+## Decisões de engenharia
 
-| Decision | Why |
+| Decisão | Motivo |
 |---|---|
-| OpenRouteService optimization API, with a local fallback | Real road distances and time windows without running a routing engine. When the API key is missing or the quota runs out, Haversine plus nearest neighbor still produces a usable route. |
-| Validate geocoding against the expected state | Geocoders happily return a street with the same name in another state. Rejecting those avoids routes that jump hundreds of kilometers. |
-| Offline-first app with a sync queue | Drivers lose signal on the road. Writing locally first means no scan is ever lost, and the server catches up when the phone reconnects. |
-| QR code per package | One scan identifies the package and updates its status, with no typing on a phone while standing at a door. |
+| API de otimização do OpenRouteService, com fallback local | Distâncias reais por estrada e janelas de horário sem manter um motor de roteamento. Quando a chave falta ou a cota acaba, Haversine mais vizinho mais próximo ainda produz uma rota utilizável. |
+| Validar a geocodificação contra o estado esperado | Geocodificadores devolvem tranquilamente uma rua de mesmo nome em outro estado. Rejeitar esses casos evita rotas que saltam centenas de quilômetros. |
+| App offline-first com fila de sincronização | Motoristas perdem sinal na estrada. Gravar localmente primeiro significa que nenhuma leitura se perde, e o servidor se atualiza quando o celular reconecta. |
+| QR code por volume | Uma leitura identifica o volume e atualiza seu status, sem digitação num celular enquanto se está parado numa porta. |
 
-## Limitations
+## Limitações
 
-- No automated tests.
-- The fuel price is scraped from a public page for one city; if the page layout changes, the fallback price is used.
-- Nearest neighbor is a heuristic. It is only the fallback, but routes from it can be noticeably longer than the optimized ones.
+- Sem testes automatizados.
+- O preço do combustível é raspado de uma página pública de uma cidade; se o layout da página mudar, o preço de reserva é usado.
+- Vizinho mais próximo é uma heurística. É só o fallback, mas as rotas dele podem ficar visivelmente mais longas que as otimizadas.
 
-## Author
+## Autor
 
-**Silvano Moraes de Souza**, Software Engineer · Python, APIs, automation and data in production
-[LinkedIn](https://www.linkedin.com/in/silvano-moraes-de-souza) · [Portfolio](https://silvanomsouza.vercel.app/) · [GitHub](https://github.com/silvano-moraes-de-souza)
+**Silvano Moraes de Souza**, Engenheiro de Software · Python, APIs, automação e dados em produção
+[LinkedIn](https://www.linkedin.com/in/silvano-moraes-de-souza) · [Portfólio](https://silvanomsouza.vercel.app/) · [GitHub](https://github.com/silvano-moraes-de-souza)
